@@ -33,10 +33,15 @@ h1 b{color:var(--mint);font-weight:400}
 .status{font-weight:800;min-height:1.5em}
 .pct{font:400 34px 'Lilita One',sans-serif;color:var(--mint)}
 #scare{background:#000;padding:0;overflow:hidden;z-index:9}
-#scare .face{position:absolute;inset:-20%;background:url(scare.jpg) 30% 38%/260% no-repeat;animation:lunge .25s cubic-bezier(.2,2,.4,1) forwards,shake .07s linear infinite;filter:contrast(1.9) saturate(2.4) brightness(.9)}
+#scare .face{position:absolute;inset:-20%;background:url(scare.jpg) 30% 38%/260% no-repeat;animation:lunge .18s cubic-bezier(.2,2.4,.4,1) forwards,shake .06s linear infinite;filter:contrast(2.2) saturate(2.8) brightness(.85)}
+#scare .g1{clip-path:inset(30% 0 52% 0);filter:invert(1) contrast(3);animation:lunge .18s forwards,glitch .23s steps(1) infinite}
+#scare .g2{clip-path:inset(62% 0 22% 0);filter:hue-rotate(160deg) contrast(3);animation:lunge .18s forwards,glitch .31s steps(1) infinite reverse}
+#scare .blk{position:absolute;inset:0;background:#000;animation:blk 1.3s steps(1) infinite}
+@keyframes glitch{0%{translate:-30px 0}33%{translate:24px 4px}66%{translate:-8px -6px}}
+@keyframes blk{0%,100%{opacity:0}8%{opacity:1}12%{opacity:0}55%{opacity:1}58%{opacity:0}}
 #scare .red{position:absolute;inset:0;background:#c00;mix-blend-mode:multiply;animation:strobe .12s steps(2) infinite}
 #scare .cap{position:absolute;bottom:12%;left:0;right:0;font:400 clamp(48px,16vw,96px) 'Lilita One',sans-serif;color:#fff;-webkit-text-stroke:3px #000;animation:shake .05s linear infinite}
-@keyframes lunge{from{transform:scale(.4)}to{transform:scale(1.25)}}
+@keyframes lunge{from{transform:scale(.3)}to{transform:scale(1.45)}}
 @keyframes shake{0%{translate:0 0}25%{translate:-14px 9px}50%{translate:12px -11px}75%{translate:-9px -6px}100%{translate:8px 12px}}
 @keyframes strobe{0%{opacity:.85;filter:invert(0)}100%{opacity:.25}}
 #game{padding:0;background:#8fa6a3}
@@ -53,6 +58,18 @@ h1 b{color:var(--mint);font-weight:400}
 @keyframes drop{from{transform:translateY(-60px);opacity:0}}
 @keyframes rise{from{transform:translateY(80px);opacity:0}}
 .note{font-size:13px;color:var(--dim)}
+#virus{background:#120000;padding:0;overflow:hidden;z-index:8;justify-content:flex-start}
+#virus .bar{position:absolute;inset:0 0 auto;background:#d40000;color:#fff;font:400 clamp(22px,7vw,40px) 'Lilita One',sans-serif;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;animation:pulse .5s steps(2) infinite}
+@keyframes pulse{50%{background:#000;color:#ff2a2a}}
+.win{position:absolute;width:min(78vw,300px);background:#eee;color:#111;border:2px solid #000;box-shadow:6px 6px 0 #000;font:700 14px/1.35 Nunito,sans-serif;text-align:left;animation:pop .15s ease-out}
+.win header{background:#c00;color:#fff;display:flex;justify-content:space-between;align-items:center;padding:4px 4px 4px 10px;font-weight:800}
+.win header button{width:34px;height:30px;border:2px solid #000;background:#ddd;font:800 16px Nunito,sans-serif;cursor:pointer}
+.win p{margin:10px 12px}.win .pb{margin:0 12px 12px;height:12px;border:2px solid #000;background:#fff}.win .pb i{display:block;height:100%;background:#c00;transition:width .4s}
+@keyframes pop{from{transform:scale(.3)}}
+.clown{position:absolute;pointer-events:none;width:clamp(110px,30vw,170px);animation:bob .35s ease-in-out infinite alternate;z-index:3}
+.clown .say{position:absolute;bottom:96%;left:50%;translate:-50% 0;white-space:nowrap;background:#fff;color:#000;border:3px solid #000;border-radius:14px;padding:4px 10px;font:400 clamp(16px,4.6vw,22px) 'Lilita One',sans-serif}
+@keyframes bob{from{transform:translateY(0) rotate(-8deg)}to{transform:translateY(-16px) rotate(8deg)}}
+#kid{position:absolute;inset:0;display:grid;place-items:center;background:#000d;z-index:5;font:400 clamp(34px,10vw,60px)/1.05 'Lilita One',sans-serif;color:#3dffb0;text-align:center;padding:16px}
 </style>
 
 <section class="screen" id="intro">
@@ -71,7 +88,13 @@ h1 b{color:var(--mint);font-weight:400}
 </section>
 
 <section class="screen" id="scare" hidden>
-  <div class="face"></div><div class="red"></div><div class="cap">GOT YOU</div>
+  <div class="face"></div><div class="face g1"></div><div class="face g2"></div><div class="red"></div><div class="blk"></div><div class="cap">GOT YOU</div>
+</section>
+
+<section class="screen" id="virus" hidden>
+  <div class="bar">VIRUS DETECTED</div>
+  <div id="wins"></div><div id="clowns"></div>
+  <div id="kid" hidden><div>JUST KIDDING<br><span style="font-size:.45em;color:#fff">No virus. Nothing was deleted. Now play.</span></div></div>
 </section>
 
 <section class="screen" id="game" hidden>
@@ -99,14 +122,24 @@ function audio(){try{if(!ac)ac=new(window.AudioContext||window.webkitAudioContex
 function tone(f1,f2,dur,type,vol,delay){if(!ac)return;const t=ac.currentTime+(delay||0),o=ac.createOscillator(),g=ac.createGain();o.type=type||'square';o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(vol||.12,t);g.gain.exponentialRampToValueAtTime(.0008,t+dur);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur+.03)}
 function noise(dur,vol,freq,dest){if(!ac)return;const t=ac.currentTime,b=ac.createBuffer(1,ac.sampleRate*dur|0,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;f.type='bandpass';f.frequency.value=freq;f.Q.value=.8;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0008,t+dur);s.connect(f).connect(g).connect(dest||ac.destination);s.start(t)}
 function scream(){
-  if(!ac)return;const t=ac.currentTime,m=ac.createGain(),ws=ac.createWaveShaper(),c=new Float32Array(1024);
-  for(let i=0;i<1024;i++){const x=i/512-1;c[i]=Math.tanh(x*6)}
-  ws.curve=c;m.gain.setValueAtTime(0,t);m.gain.linearRampToValueAtTime(.8,t+.02);m.gain.setValueAtTime(.8,t+1.2);m.gain.exponentialRampToValueAtTime(.001,t+1.9);
-  ws.connect(m).connect(ac.destination);
-  [0,13,-17,29,-31].forEach((d,i)=>{const o=ac.createOscillator(),l=ac.createOscillator(),lg=ac.createGain(),g=ac.createGain();o.type=i%2?'sawtooth':'square';o.detune.value=d*9;
-    o.frequency.setValueAtTime(1400,t);o.frequency.exponentialRampToValueAtTime(700,t+.3);o.frequency.exponentialRampToValueAtTime(330,t+1.9);
-    l.frequency.value=8+i*1.7;lg.gain.value=60;l.connect(lg).connect(o.frequency);g.gain.value=.25;o.connect(g).connect(ws);o.start(t);l.start(t);o.stop(t+2);l.stop(t+2)});
-  noise(1.6,1,2200,ws);noise(.5,1.4,180);
+  if(!ac)return;const t=ac.currentTime,comp=ac.createDynamicsCompressor(),m=ac.createGain(),ws=ac.createWaveShaper(),c=new Float32Array(2048);
+  for(let i=0;i<2048;i++){const x=i/1024-1;c[i]=Math.tanh(x*14)}
+  ws.curve=c;ws.oversample='4x';
+  comp.threshold.value=-30;comp.knee.value=0;comp.ratio.value=20;comp.attack.value=0;comp.release.value=.05;
+  m.gain.setValueAtTime(0,t);m.gain.linearRampToValueAtTime(1,t+.005);m.gain.setValueAtTime(1,t+2.1);m.gain.exponentialRampToValueAtTime(.001,t+2.6);
+  ws.connect(comp).connect(m).connect(ac.destination);
+  [0,13,-17,29,-31,41,-47].forEach((d,i)=>{const o=ac.createOscillator(),l=ac.createOscillator(),lg=ac.createGain(),g=ac.createGain();o.type=i%2?'sawtooth':'square';o.detune.value=d*11;
+    o.frequency.setValueAtTime(1700,t);o.frequency.exponentialRampToValueAtTime(820,t+.25);o.frequency.setValueAtTime(820,t+.9);o.frequency.exponentialRampToValueAtTime(260,t+2.6);
+    l.frequency.value=7+i*2.3;lg.gain.value=90;l.connect(lg).connect(o.frequency);g.gain.value=.4;o.connect(g).connect(ws);o.start(t);l.start(t);o.stop(t+2.7);l.stop(t+2.7)});
+  const gr=ac.createOscillator(),gg=ac.createGain();gr.type='sawtooth';gr.frequency.setValueAtTime(90,t);gr.frequency.exponentialRampToValueAtTime(38,t+2.5);gg.gain.value=.9;gr.connect(gg).connect(ws);gr.start(t);gr.stop(t+2.7);
+  noise(2.4,1.6,2600,ws);noise(.35,3,120,ws);noise(.6,2,60);
+  setTimeout(()=>{if(ac){noise(.3,2.5,150,ws)}},700);setTimeout(()=>{if(ac){noise(.3,2.5,150,ws)}},1400);
+}
+function creep(){
+  if(!ac)return;const t=ac.currentTime;
+  const o=ac.createOscillator(),o2=ac.createOscillator(),g=ac.createGain();o.type='sine';o2.type='sine';o.frequency.value=55;o2.frequency.value=58.3;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35,t+2.4);g.gain.setValueAtTime(0,t+2.9);o.connect(g);o2.connect(g);g.connect(ac.destination);o.start(t);o2.start(t);o.stop(t+3);o2.stop(t+3);
+  let when=0,gap=.9;for(let i=0;i<7&&when<2.8;i++){[0,.16].forEach(k=>{const b=ac.createOscillator(),bg=ac.createGain(),bt=t+when+k;b.type='sine';b.frequency.setValueAtTime(70,bt);b.frequency.exponentialRampToValueAtTime(38,bt+.12);bg.gain.setValueAtTime(.7,bt);bg.gain.exponentialRampToValueAtTime(.001,bt+.15);b.connect(bg).connect(ac.destination);b.start(bt);b.stop(bt+.2)});when+=gap;gap*=.75}
 }
 const sfx={
   flap(){tone(520,1040,.07,'square',.09);noise(.1,.18,2600)},
@@ -139,14 +172,64 @@ function runScan(){
 function reveal(){
   sfx.chime();$('match').hidden=false;$('vid').hidden=true;$('line').hidden=true;$('ghost').hidden=true;
   $('status').textContent='Match found: Lion. Look closer…';$('pct').textContent='98% match';
-  setTimeout(jump,2300);
+  const m=$('match');m.style.transition='transform 2.9s ease-in,filter 2.9s ease-in';m.style.transformOrigin='30% 38%';
+  requestAnimationFrame(()=>{m.style.transform='scale(2.4)';m.style.filter='brightness(.45) contrast(1.4)'});
+  setTimeout(creep,300);setTimeout(()=>{$('status').textContent='Look closer…'},1400);setTimeout(jump,3200);
 }
 function jump(){
-  show('scare');scream();try{navigator.vibrate&&navigator.vibrate([500,80,500,80,700])}catch(e){}
+  show('scare');scream();try{navigator.vibrate&&navigator.vibrate([900,60,700,60,1000])}catch(e){}
+  setTimeout(()=>{$('match').style.cssText=''},400);
   setTimeout(()=>{
     if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
-    startGame();
-  },2000);
+    virus();
+  },2800);
+}
+/* ---------- fake virus + clowns (all pretend: nothing leaves this page, browser back/close still work) ---------- */
+const CLOWN=`<svg viewBox="0 0 120 130"><g stroke="#000" stroke-width="3">
+<circle cx="22" cy="48" r="18" fill="#2ad1ff"/><circle cx="98" cy="48" r="18" fill="#ff3ec8"/><circle cx="60" cy="24" r="16" fill="#ffe02a"/>
+<path d="M38 22 60 -4 82 22Z" fill="#7a2aff"/><circle cx="60" cy="-4" r="6" fill="#ffe02a"/>
+<ellipse cx="60" cy="66" rx="40" ry="44" fill="#fff"/>
+<path d="M34 46l12-8 12 8M62 46l12-8 12 8" fill="none" stroke="#1a4dff" stroke-width="4"/>
+<circle cx="46" cy="54" r="7" fill="#000"/><circle cx="74" cy="54" r="7" fill="#000"/>
+<circle cx="60" cy="72" r="11" fill="#ff1a1a"/>
+<path d="M28 82Q60 132 92 82Q60 100 28 82Z" fill="#c4001a"/><path d="M38 90Q60 106 82 90" fill="none" stroke="#fff" stroke-width="5"/>
+</g><circle cx="48" cy="52" r="2.5" fill="#fff"/><circle cx="76" cy="52" r="2.5" fill="#fff"/></svg>`;
+const LINES=["HA HA HA","YOU ARE AN IDIOT","HEE HEE HEE","IDIOT!","HAHAHAHA","YOU FELL FOR IT"];
+const FAKES=[["Deleting all photos…",""],["Sending search history to Mom…",""],["Uploading embarrassing selfies…",""],["Your phone has 47 viruses",""],["Battery melting…",""],["Cannot close. Clowns in control.",""]];
+let vTimers=[];
+function laugh(p){if(!ac)return;const t=ac.currentTime;for(let i=0;i<7;i++){const bt=t+i*.15,o=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain();o.type='sawtooth';o.frequency.setValueAtTime(p*(1.15-i*.04),bt);o.frequency.exponentialRampToValueAtTime(p*(.9-i*.04),bt+.12);f.type='bandpass';f.frequency.value=950;f.Q.value=2.5;g.gain.setValueAtTime(0,bt);g.gain.linearRampToValueAtTime(.5,bt+.015);g.gain.exponentialRampToValueAtTime(.001,bt+.12);o.connect(f).connect(g).connect(ac.destination);o.start(bt);o.stop(bt+.14)}}
+function say(txt,pitch){try{const u=new SpeechSynthesisUtterance(txt);u.pitch=pitch;u.rate=.85;u.volume=1;speechSynthesis.speak(u)}catch(e){}}
+function spawnWin(){
+  const box=$('wins'),w=document.createElement('div'),f=FAKES[Math.random()*FAKES.length|0];
+  w.className='win';w.style.left=Math.random()*Math.max(0,innerWidth-300)+'px';w.style.top=60+Math.random()*Math.max(0,innerHeight-220)+'px';
+  w.innerHTML='<header><span>CRITICAL ERROR</span><button aria-label="Close">X</button></header><p></p><div class="pb"><i style="width:5%"></i></div>';
+  w.querySelector('p').textContent=f[0];
+  w.querySelector('button').onclick=e=>{e.stopPropagation();tone(160,90,.15,'square',.2);spawnWin();spawnWin();w.style.translate=(Math.random()*80-40)+'px '+(Math.random()*80-40)+'px'};
+  box.appendChild(w);const bar=w.querySelector('i');vTimers.push(setTimeout(()=>bar.style.width='97%',60));
+  if(box.children.length>40)box.firstChild.remove();
+}
+function addClown(i){
+  const c=document.createElement('div');c.className='clown';c.innerHTML='<div class="say"></div>'+CLOWN;
+  c.style.left=[4,60,30,70,8][i%5]+'%';c.style.top=[22,30,58,66,72][i%5]+'%';c.style.animationDuration=(.25+i*.07)+'s';
+  const sayEl=c.querySelector('.say');let k=i;sayEl.textContent=LINES[k%LINES.length];
+  vTimers.push(setInterval(()=>{sayEl.textContent=LINES[++k%LINES.length]},900));
+  $('clowns').appendChild(c);
+}
+function virus(){
+  show('virus');$('wins').textContent='';$('clowns').textContent='';$('kid').hidden=true;
+  tone(1200,1200,.3,'square',.25);tone(800,800,.3,'square',.25,.35);
+  for(let i=0;i<4;i++)vTimers.push(setTimeout(spawnWin,i*350));
+  vTimers.push(setInterval(spawnWin,1100));
+  [1,2,3,4,5].forEach((n,i)=>vTimers.push(setTimeout(()=>{addClown(i);laugh(180+i*45)},1500+i*900)));
+  vTimers.push(setInterval(()=>laugh(160+Math.random()*200),800));
+  vTimers.push(setTimeout(()=>say('Ha ha ha ha ha! You are an idiot!',.1),2000));
+  vTimers.push(setTimeout(()=>say('You are an idiot! Ha ha ha!',2),5200));
+  vTimers.push(setTimeout(()=>say('Idiot. Idiot. Idiot. Ha ha ha ha!',.6),8000));
+  try{navigator.vibrate&&navigator.vibrate([200,100,200,100,200,100,200])}catch(e){}
+  vTimers.push(setTimeout(()=>{
+    vTimers.forEach(t=>{clearTimeout(t);clearInterval(t)});vTimers=[];try{speechSynthesis.cancel()}catch(e){}
+    $('kid').hidden=false;sfx.chime();setTimeout(startGame,2600);
+  },12000));
 }
 $('prank').onclick=()=>{
   $('match').hidden=true;$('vid').hidden=false;$('line').hidden=false;$('ghost').hidden=false;$('pct').textContent='0%';$('bar').style.width='0';
