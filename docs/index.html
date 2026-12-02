@@ -109,10 +109,10 @@ function scream(){
   noise(1.6,1,2200,ws);noise(.5,1.4,180);
 }
 const sfx={
-  flap(){tone(380,720,.09,'triangle',.14);noise(.08,.12,1600)},
-  point(){tone(1046,1046,.09,'square',.07);tone(1568,1568,.22,'square',.07,.08)},
+  flap(){tone(520,1040,.07,'square',.09);noise(.1,.18,2600)},
+  point(){tone(988,988,.07,'square',.08);tone(1319,1319,.07,'square',.08,.07);tone(1760,1760,.2,'square',.07,.14)},
   hit(){noise(.22,.6,300);tone(220,55,.25,'square',.16)},
-  die(){tone(700,140,.5,'sine',.15,.15)},
+  die(){tone(900,90,.7,'triangle',.18,.2)},
   chime(){tone(880,880,.12,'sine',.12);tone(1320,1320,.3,'sine',.12,.1)}
 };
 
@@ -238,6 +238,31 @@ function pole(x,y1,y2,lipAtBottom){
   ctx.fillStyle='rgba(255,255,255,.5)';ctx.fillRect(x+12,y1+(lipAtBottom?0:22),4,y2-y1-22);
 }
 function drawPipes(){for(const p of G.pipes){pole(p.x,-offY-4,p.top,true);pole(p.x,p.top+GAP,GROUND,false)}}
+/* original pixel bird: Roary the robin-finch */
+const BIRD=[
+"......kk.........",
+".....ktk.........",
+"....kkkkkkkk.....",
+"...kooooookwwk...",
+"..koooooookwpwk..",
+".koooooooookwpwk.",
+".koooooooooookkkk",
+".koooooooookyyyyk",
+"..kbbbooooooykkk.",
+"..kbbbbbooookyyk.",
+"...kbbbbbbbbkkk..",
+"....kkkkkkkkk...."];
+const PAL={k:'#2b1406',o:'#ff6b3d',t:'#ffb020',w:'#ffffff',p:'#111',y:'#ffd23f',b:'#ffe2b0'};
+function drawBird(){
+  ctx.save();ctx.translate(G.x,G.y);ctx.rotate(G.rot);
+  const sq=1+G.squash*.15;ctx.scale(1/sq,sq);
+  const px=2.2,ox=-17*px/2,oy=-12*px/2;
+  BIRD.forEach((row,j)=>{for(let i=0;i<row.length;i++){const c=PAL[row[i]];if(c){ctx.fillStyle=c;ctx.fillRect(ox+i*px,oy+j*px,px+.05,px+.05)}}});
+  const f=G.state==='dying'||G.state==='over'?1:Math.floor(G.tick/(G.state==='play'?4:8))%3,wy=[-3,0,3][f];
+  ctx.fillStyle='#2b1406';ctx.fillRect(ox+1*px,oy+(5+wy/px)*px,6*px,4*px);
+  ctx.fillStyle='#c9381a';ctx.fillRect(ox+2*px,oy+(5.6+wy/px)*px,4.2*px,2.6*px);
+  ctx.restore();
+}
 function drawLion(){
   ctx.save();ctx.translate(G.x,G.y);ctx.rotate(G.rot);
   const sq=1+G.squash*.18;ctx.scale(1/sq*1.0,sq);
@@ -258,7 +283,7 @@ function text(s,x,y,size,fill,align){ctx.font=size+'px "Lilita One",sans-serif';
 function draw(){
   ctx.setTransform(dpr*scale,0,0,dpr*scale,0,dpr*scale*offY);
   const sh=G.shake;if(sh)ctx.translate((Math.random()-.5)*sh,(Math.random()-.5)*sh);
-  drawBg();drawPipes();drawLion();
+  drawBg();drawPipes();drawBird();
   if(G.state==='play'||G.state==='dying')text(String(G.score),VW/2,84,48);
   if(G.state==='ready'){
     text('Get Ready',VW/2,150,42,'#ffcf4a');
